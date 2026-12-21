@@ -424,11 +424,31 @@ function pickSheet(wb){let best=null;
   const sc=[/manpower/i.test(nm)?1:0,p.dates[p.dates.length-1],p.dates.length];
   if(!best||sc[0]>best.sc[0]||(sc[0]===best.sc[0]&&(sc[1]>best.sc[1]||(sc[1]===best.sc[1]&&sc[2]>best.sc[2]))))best={p,nm,sc}}catch(e){}});return best}
 function load(f){const rd=new FileReader();rd.onload=()=>{let nms='';try{const wb=XLSX.read(rd.result,{type:'array',cellDates:true});nms=wb.SheetNames.join(', ');const b=pickSheet(wb);
- if(!b)throw 0;D=merge(D,b.p);src=f.name+' \u2022 sheet: '+b.nm+' (added to saved data)';try{localStorage.setItem(MK,JSON.stringify(D))}catch(e){}sel=b.p.dates[b.p.dates.length-1];render();runChk(true)}catch(e){$('src').textContent='Could not read '+f.name+(nms?' (sheets: '+nms+')':'')+': no sheet has day blocks with Day, Night, Leave and Total columns.'}};rd.readAsArrayBuffer(f)}
+ if(!b)throw 0;D=merge(D,b.p);src=f.name+' \u2022 sheet: '+b.nm+' (added to saved data)';try{localStorage.setItem(MK,JSON.stringify(D))}catch(e){}sel=b.p.dates[b.p.dates.length-1];render();runChk(true);ghPush()}catch(e){$('src').textContent='Could not read '+f.name+(nms?' (sheets: '+nms+')':'')+': no sheet has day blocks with Day, Night, Leave and Total columns.'}};rd.readAsArrayBuffer(f)}
 $('up').onclick=()=>$('file').click();$('file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])});
-try{const sv=JSON.parse(localStorage.getItem(MK)||'null');if(sv&&sv.dates&&sv.dates.length&&sv.contractors){D=sv;src='Saved data'}}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem(MK)||'null');if(sv&&sv.dates&&sv.dates.length&&sv.contractors){D=merge(EMB,sv);src='Saved data'}}catch(e){}
 $('up').insertAdjacentHTML('afterend',' <button id="rs" type="button" title="Delete saved uploads and go back to the original data">Reset data</button>');
 $('rs').className=$('up').className;$('rs').onclick=()=>{if($('rs').dataset.c){try{localStorage.removeItem(MK)}catch(e){}D=EMB;src='Manual Manpower Count';sel=D.dates[D.dates.length-1];$('rs').textContent='Reset data';delete $('rs').dataset.c;render();runChk(false)}else{$('rs').dataset.c=1;$('rs').textContent='Click again to confirm'}};
-sel=D.dates[D.dates.length-1];render();runChk(false);
+
+/* ---- Online save (GitHub): the last uploaded Excel is committed to data.json in this repo and every device loads it ---- */
+const GK='mp-gh',GH=(()=>{const h=location.hostname,q=location.pathname.split('/').filter(Boolean)[0];return /\.github\.io$/.test(h)&&q?{o:h.split('.')[0],r:q}:null})(),GU=GH?`https://api.github.com/repos/${GH.o}/${GH.r}/contents/data.json`:'';
+const ghTok=()=>{try{return localStorage.getItem(GK)||''}catch(e){return ''}};
+const b64=t=>{const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const ghSay=t=>{const e=$('ghs');if(e)e.textContent=t};
+function ghBtn(){const e=$('gh');if(e)e.textContent=ghTok()?'Online save: ON':'Online save: OFF'}
+async function ghPull(){if(!GH)return;try{const r=await fetch(GU,{headers:{Accept:'application/vnd.github.raw'},cache:'no-store'});if(!r.ok)return;const p=await r.json();if(!p||!p.dates||!p.dates.length||!p.contractors)return;
+ const last=D.dates[D.dates.length-1];D=merge(D,p);src='Saved online';sel=D.dates[D.dates.length-1];render();runChk(false);
+ try{localStorage.setItem(MK,JSON.stringify(D))}catch(e){}}catch(e){}}
+async function ghPush(){const t=ghTok();if(!GH||!t)return;const h={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};ghSay('Saving online…');
+ try{let sha;const g=await fetch(GU,{headers:h,cache:'no-store'});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw g.status;
+  const r=await fetch(GU,{method:'PUT',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({message:'Dashboard data up to '+D.dates[D.dates.length-1],content:b64(JSON.stringify(D)),...(sha?{sha}:{})})});
+  if(!r.ok)throw r.status;ghSay('Saved online. Every device will now show data up to '+fd(D.dates[D.dates.length-1])+'.')}
+ catch(e){ghSay(e===401||e===403||e===404?'Could not save online: token is wrong or has no write access to this repo ('+e+').':'Could not save online ('+(e&&e.message||e)+'). Data is saved in this browser only.')}}
+$('rs').insertAdjacentHTML('afterend',' <button id="gh" type="button" title="Save every uploaded Excel online so all phones and computers show the same latest data"></button> <span id="ghs" class="ft" style="margin:0;font-weight:600"></span>');
+$('gh').className=$('up').className;ghBtn();
+$('gh').onclick=()=>{if(!GH){alert('Online save works only on the GitHub Pages address (https://USER.github.io/REPO/).');return}
+ const t=prompt('Online save setup\n\nPaste a GitHub fine-grained token that has Contents: Read and write access to the repo "'+GH.o+'/'+GH.r+'".\nLeave empty and press OK to turn online save off.',ghTok());if(t===null)return;
+ try{t.trim()?localStorage.setItem(GK,t.trim()):localStorage.removeItem(GK)}catch(e){}ghBtn();if(t.trim())ghPush();else ghSay('Online save is off.')};
+sel=D.dates[D.dates.length-1];render();runChk(false);ghPull();
 </script></body></html>
