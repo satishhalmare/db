@@ -163,17 +163,23 @@ function parse(rows){
   else iso=ds(v)||(starts.indexOf(b.c0-1)<0?ds(T[b.c0-1]):null);
   if(!iso&&prev){const d=new Date(prev+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);iso=d.toISOString().slice(0,10);b.assumed=1}
   b.iso=iso;if(iso)prev=iso});
+ {const yc={};bl.forEach(b=>{if(b.iso){const y=b.iso.slice(0,4);yc[y]=(yc[y]||0)+1}});const my=Object.keys(yc).sort((a,b)=>yc[b]-yc[a])[0],seen=new Set(bl.filter(b=>b.iso&&b.iso.slice(0,4)===my).map(b=>b.iso));
+  bl.forEach(b=>{if(b.iso&&b.iso.slice(0,4)!==my){const f=my+b.iso.slice(4);if(!seen.has(f)){b.iso=f;seen.add(f)}}})}
  const ok=bl.filter(b=>b.iso);
  const g=(R,b,k)=>(b.cols[k]||[]).reduce((t,c)=>t+(typeof R[c]==='number'?R[c]:0),0);
  const tv=(R,b)=>b.cols.total&&typeof R[b.cols.total[0]]==='number'?R[b.cols.total[0]]:0;
+ const CL=n=>{let t='';for(n++;n>0;n=Math.floor((n-1)/26))t=String.fromCharCode(65+(n-1)%26)+t;return t},pw={},wr=(d,t)=>{(pw[d]=pw[d]||[]).push(t)};
  const cs=[];
  for(let r=2;r<rows.length;r++){const R=rows[r]||[];if(typeof R[0]!=='number'||!R[1])continue;
-  const t=x=>x==null?'':String(x).replace(/\s*\n\s*/g,' / ').trim(),o={sl:R[0],name:t(R[1]),dept:t(R[2]),loc:t(R[3]),type:t(R[4]),d:{},x:{}};
-  ok.forEach(b=>{o.d[b.iso]=K.map(k=>g(R,b,k));o.x[b.iso]=tv(R,b)});cs.push(o)}
+  const t=x=>x==null?'':String(x).replace(/\s*\n\s*/g,' / ').trim(),o={sl:R[0],name:t(R[1]),dept:t(R[2]),loc:t(R[3]),type:t(R[4]),d:{},x:{},xr:{}};
+  ok.forEach(b=>{o.d[b.iso]=K.map(k=>g(R,b,k));o.x[b.iso]=tv(R,b);if(b.cols.total)o.xr[b.iso]=CL(b.cols.total[0])+(r+1);
+   Object.keys(b.cols).forEach(k=>b.cols[k].forEach(c=>{const z=R[c];
+    if(typeof z==='string'&&z.trim()&&!/^[-\u2013\u2014.]+$/.test(z.trim()))wr(b.iso,`Excel cell ${CL(c)}${r+1} (${o.name}) contains the text "${z.trim().slice(0,20)}" instead of a number, so it is counted as 0. Correct this cell.`);
+    else if(typeof z==='number'&&z<0)wr(b.iso,`Excel cell ${CL(c)}${r+1} (${o.name}) has a negative number (${z}). Check this cell.`)}))});cs.push(o)}
  const live=ok.map(b=>b.iso).filter(i=>cs.some(c=>c.d[i].some(x=>x>0)));
- const gR=rows.find(R=>R&&/^grand\s*total/i.test(String(R[1]==null?'':R[1]).trim())),gt={},sm={};
- ok.forEach(b=>{sm[b.iso]=(b.cols.staff&&b.cols.staff[0]<b.cols.total[0])?1:0;if(gR){const o={};K.forEach(k=>o[k]=g(gR,b,k));o.total=tv(gR,b);gt[b.iso]=o}});
- return{dates:live,contractors:cs,gt:gR?gt:null,sm,asm:ok.filter(b=>b.assumed&&live.includes(b.iso)).map(b=>b.iso),cm:ok.filter(b=>b.comb&&live.includes(b.iso)).map(b=>b.iso)}}
+ const gR=rows.find(R=>R&&/^grand\s*total/i.test(String(R[1]==null?'':R[1]).trim())),gt={},sm={},gr={},gRi=rows.indexOf(gR);
+ ok.forEach(b=>{sm[b.iso]=(b.cols.staff&&b.cols.staff[0]<b.cols.total[0])?1:0;if(gR){const o={};K.forEach(k=>o[k]=g(gR,b,k));o.total=tv(gR,b);gt[b.iso]=o;if(b.cols.total)gr[b.iso]=CL(b.cols.total[0])+(gRi+1)}});
+ return{dates:live,contractors:cs,gt:gR?gt:null,gr,pw:Object.fromEntries(Object.entries(pw).filter(([d])=>live.includes(d))),sm,asm:ok.filter(b=>b.assumed&&live.includes(b.iso)).map(b=>b.iso),cm:ok.filter(b=>b.comb&&live.includes(b.iso)).map(b=>b.iso)}}
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let D=EMB,src='Manual Manpower Count',sel,sk='sl',sd=1,cur=null,show={tot:1,pres:1,day:1,night:1};
 const fd=i=>i.includes('..')?fd(i.split('..')[0])+' to '+fd(i.split('..')[1]):new Date(i+'T00:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'});
@@ -195,32 +201,42 @@ function line(ser,ds,H){const w=720,L=36,B=22,P=10;let mx=1;ser.forEach(s=>ds.fo
  ds.forEach((d,i)=>s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${fd(d).slice(0,6)}</text><rect class="hit" data-d="${d}" x="${x(i)-18}" y="0" width="36" height="${H}" fill="transparent" style="cursor:pointer"/>`);return s+'</svg>'}
 const ICO={pres:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',tot:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',staff:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-2 2-3 3.5-3s2.9 1 3.5 3M15 9h3M15 13h3"/>',leave:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M10 14l4 4M14 14l-4 4"/>',rest:'<circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/>',notwell:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7.5v9M7.5 12h9"/>',left:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',newreg:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',day:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',night:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',con:'<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/>'};
 const ic=k=>ICO[k]?`<svg class="ki" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`:'';
-let DCI=[],DCN=[];
-function runChk(auto){const I=[],N=[];
+let DCI=[],DCN=[],BD={},BC={};
+const bc=c=>(sel.includes('..')?RI(sel):[sel]).some(d=>BC[d]&&BC[d].has(c));
+function hint(o,t,ex){const df=ex-t,Lf=o.left||0;if(!df)return'';
+ if(ex===0&&t>0)return'Why: the Total cell is 0 or empty although workers are entered. The Total formula is missing or was typed over with 0.';
+ if(Lf&&df===2*Lf)return'Why: the Excel Total ADDS the Left number ('+Lf+') instead of subtracting it. Fix the Total formula of this row.';
+ if(Lf&&df===Lf)return'Why: the Excel Total does not subtract Left ('+Lf+'). Fix the Total formula of this row.';
+ if(Lf&&df===-Lf)return'Why: the Excel Total subtracts Left ('+Lf+') twice.';
+ for(const k of['day','night','newreg','leave','rest','notwell']){if(o[k]&&df===o[k])return'Why: the Excel Total counts '+L[k]+' ('+o[k]+') twice.';if(o[k]&&df===-o[k])return'Why: the Excel Total leaves out '+L[k]+' ('+o[k]+'). Add that column to the Total formula.'}
+ if(o.staff&&df===o.staff)return'Why: Staff ('+o.staff+') seems to be included in the Excel Total.';
+ return'Why: not clear. Check the Total formula and the typed numbers of this row.'}
+function runChk(auto){const I=[],N=[],bd={},bc2={},mk=(d,c)=>{bd[d]=(bd[d]||0)+1;if(c)(bc2[d]=bc2[d]||new Set()).add(c)};
  if(!D.gt)N.push('No GRAND TOTAL row was found in this sheet, so only each contractor\u2019s Total cell was checked.');
  D.dates.forEach(d=>{const sm=D.sm&&D.sm[d];
   if(D.gt&&D.gt[d]){const g=D.gt[d];
-   K.forEach((k,i)=>{const s=D.contractors.reduce((t,c)=>t+((c.d[d]||[])[i]||0),0);if(s!==g[k])I.push(`${fd(d)}: ${L[k]} adds up to ${s.toLocaleString()} from the contractor rows, but the Excel GRAND TOTAL says ${g[k].toLocaleString()}.`)});
+   K.forEach((k,i)=>{const s=D.contractors.reduce((t,c)=>t+((c.d[d]||[])[i]||0),0);if(s!==g[k])mk(d),I.push(`${fd(d)}: ${L[k]} adds up to ${s.toLocaleString()} from the contractor rows, but the Excel GRAND TOTAL says ${g[k].toLocaleString()}.`)});
    const ours=D.contractors.reduce((t,c)=>t+v(c,d).tot,0),ex=g.total-(sm?g.staff:0);
-   if(ours!==ex)I.push(`${fd(d)}: Total workers is ${ours.toLocaleString()} here but ${ex.toLocaleString()} in the Excel Total column${sm?' (staff removed)':''}, a difference of ${Math.abs(ours-ex).toLocaleString()}.`)}
+   if(ours!==ex)mk(d),I.push(`${fd(d)}: Total workers is ${ours.toLocaleString()} here but ${ex.toLocaleString()} in the Excel Total column${sm?' (staff removed)':''}, a difference of ${Math.abs(ours-ex).toLocaleString()}.${D.gr&&D.gr[d]?' (Excel cell '+D.gr[d]+')':''} The contractor rows marked red below show where.`)}
   D.contractors.forEach(c=>{if(!c.x)return;const o=v(c,d),st=(c.d[d]||[])[2]||0,xv=c.x[d]||0,ex=xv-(sm?st:0);
-   if(o.tot!==ex)I.push(`${fd(d)}, ${c.name}: the Excel Total cell shows ${xv.toLocaleString()}${sm?' (staff removed: '+ex.toLocaleString()+')':''}, but its columns add up to ${o.tot.toLocaleString()}. Check this row in Excel.`)})});
+   if(o.tot!==ex)mk(d,c),I.push(`${fd(d)}, ${c.name}: Excel cell ${(c.xr&&c.xr[d])||'Total'} shows ${xv.toLocaleString()}${sm?' (staff removed: '+ex.toLocaleString()+')':''}, but its columns add up to ${o.tot.toLocaleString()}. ${hint(o,o.tot,ex)}`)})});
+ D.dates.forEach(d=>((D.pw&&D.pw[d])||[]).forEach(t=>{mk(d);I.push(fd(d)+': '+t)}));
  if((D.cm||[]).length)N.push('From '+fd(D.cm[0])+' to '+fd(D.cm[D.cm.length-1])+' the Excel has one combined \u201cRest & Not well in camp\u201d column, so it is shown under Rest day (Not well shows 0). The two Leave columns (staying / not staying at camp) are added together as On leave.');
  (D.asm||[]).forEach(d=>N.push(`${fd(d)}: this day has no date in the sheet header, so the date was assumed.`));
  const si=D.dates.filter(d=>D.sm&&D.sm[d]);if(si.length)N.push('On '+si.map(fd).join(', ')+' the Excel Total column also includes staff. Here, Total workers is shown without staff.');
- DCI=I;DCN=N;dcUpdate();if(auto&&I.length)dcShow()}
+ DCI=I;DCN=N;BD=bd;BC=bc2;dcUpdate();if(sel)render();if(auto&&I.length)dcShow()}
 function dcUpdate(){const b=$('dc');b.className=DCI.length?'dcw':'dcok';b.textContent=DCI.length?'\u26a0 Data check: '+DCI.length+' to review':'\u2714 Data check passed'}
 function dcShow(){cur=null;gcur=null;
  const rows=D.gt?D.dates.map(d=>{const g=D.gt[d],sm=D.sm&&D.sm[d],a=D.contractors.reduce((t,c)=>t+v(c,d).tot,0),e=g?g.total-(sm?g.staff:0):null;return`<tr><td class="l">${fd(d)}</td><td>${a.toLocaleString()}</td><td>${e==null?'-':e.toLocaleString()}</td><td style="color:var(--${e===a?'staff':'left'})">${e==null?'-':(e===a?'match':(a-e>0?'+':'')+(a-e))}</td></tr>`}).join(''):'';
  $('md').innerHTML=`<div class="mh"><div><h2>Data check</h2><span class="tag">${D.contractors.length} contractors \u00d7 ${D.dates.length} days</span><span class="tag">Compared with the Excel GRAND TOTAL row and each contractor\u2019s Total cell</span></div><button id="x">\u2715</button></div>
- <div class="pn"><h2>${DCI.length?DCI.length+' item(s) to review':'All numbers match the Excel sheet'}</h2>${DCI.length?'<ul style="margin:0;padding-left:18px">'+DCI.map(t=>`<li style="margin:5px 0">${esc(t)}</li>`).join('')+'</ul>':'<div class="ft" style="margin:0">Every category total and every contractor Total cell agrees with the sheet.</div>'}</div>
+ <div class="pn"><h2>${DCI.length?DCI.length+' item(s) to review':'All numbers match the Excel sheet'}</h2>${DCI.length?'<div class="ft" style="margin:0 0 8px;color:#b91c1c;font-weight:600">Fix these cells in your Excel and upload the file again. The red marks go away when everything matches. Cell names assume the sheet starts at A1.</div>':''}${DCI.length?'<ul style="margin:0;padding-left:18px">'+DCI.map(t=>`<li style="margin:5px 0">${esc(t)}</li>`).join('')+'</ul>':'<div class="ft" style="margin:0">Every category total and every contractor Total cell agrees with the sheet.</div>'}</div>
  ${rows?`<div class="pn" style="margin-top:12px"><h2>Total workers per day</h2><div class="dt"><table><thead><tr><th class="l">Date</th><th>Dashboard</th><th>Excel (staff removed)</th><th>Difference</th></tr></thead><tbody>${rows}</tbody></table></div></div>`:''}
  ${DCN.length?'<div class="pn" style="margin-top:12px"><h2>Notes</h2><ul style="margin:0;padding-left:18px">'+DCN.map(t=>`<li style="margin:5px 0">${esc(t)}</li>`).join('')+'</ul></div>':''}`;
  $('ov').classList.add('on');$('x').onclick=()=>$('ov').classList.remove('on')}
 function dl(a,b,bad){const d=a-b;if(!d)return'<span class="dl fl">no change</span>';return`<span class="dl ${(d>0)!==!!bad?'up':'dn'}">${d>0?'▲':'▼'} ${Math.abs(d)} vs prev day</span>`}
 function render(){fopts();ftl();const ds=D.dates,cs=flt(),i=ds.indexOf(sel),pd=ds[i-1],S=sum(cs,sel),P=pd?sum(cs,pd):null;S.con=cs.length;S.act=cs.filter(c=>v(c,sel).pres>0).length;
  $('src').textContent=src+' · '+D.contractors.length+' contractors · '+ds.length+' days ('+fd(ds[0])+' to '+fd(ds[ds.length-1])+')';
- const isR=sel.includes('..');$('dsel').innerHTML=`<option value="__c" ${isR?'selected':''}>Custom range…</option>`+ds.slice().reverse().map(d=>`<option value="${d}" ${d===sel?'selected':''}>${fd(d)}</option>`).join('');
+ const isR=sel.includes('..');$('dsel').innerHTML=`<option value="__c" ${isR?'selected':''}>Custom range…</option>`+ds.map(d=>`<option value="${d}" ${d===sel?'selected':''}${BD[d]?' style="color:#dc2626;font-weight:700"':''}>${BD[d]?'⚠ ':''}${fd(d)}</option>`).join('');
  $('crg').style.display=isR?'flex':'none';document.body.classList.toggle('rgm',isR);
  if(isR){const[x0,y0]=sel.split('..'),o=ds.map(d=>`<option value="${d}">${fd(d)}</option>`).join('');$('cfa').innerHTML=o;$('cfb').innerHTML=o;$('cfa').value=x0;$('cfb').value=y0}
  const dps=[...new Set(D.contractors.map(c=>c.dept).filter(Boolean))].sort(),cd=$('dept').value;
@@ -238,7 +254,7 @@ function render(){fopts();ftl();const ds=D.dates,cs=flt(),i=ds.indexOf(sel),pd=d
  dpie(dg);ctpanel(cs);const cols=[...K.filter(k=>k!=='staff'),'tot','staff'],hd={tot:'Total workers'};
  $('th').innerHTML='<tr><th class="l" data-k="sl">Sr no'+(sk==='sl'?(sd>0?' ▲':' ▼'):'')+'</th><th class="l" data-k="name">Contractor</th><th data-k="pres">Present</th>'+cols.map(k=>`<th data-k="${k}">${hd[k]||L[k]}${sk===k?(sd>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
  const R=cs.map(c=>({c,x:v(c,sel)}));R.sort((a,b)=>{const g=o=>sk==='name'?o.c.name:sk==='sl'?o.c.sl:o.x[sk];const p=g(a),q=g(b);return(p>q?1:p<q?-1:0)*sd});
- $('tb').innerHTML=R.map(o=>`<tr data-i="${D.contractors.indexOf(o.c)}"><td class="l sr">${o.c.sl}</td><td class="l nm"><b>${esc(o.c.name)}</b><small>${esc(o.c.dept)} · ${esc(o.c.loc)}</small></td><td><span class="pb"><i style="width:${o.x.tot?o.x.pres/o.x.tot*100:0}%"></i></span>${o.x.pres}</td>`+cols.map(k=>`<td class="${o.x[k]?'':'z'}">${o.x[k]}</td>`).join('')+'</tr>').join('')||'<tr><td class="l" colspan="12">No contractor matches. Clear the search or department filter.</td></tr>';
+ $('tb').innerHTML=R.map(o=>`<tr data-i="${D.contractors.indexOf(o.c)}"${bc(o.c)?' class="badr" title="Problem in the Excel row of this contractor. Open Data check for details."':''}><td class="l sr">${o.c.sl}</td><td class="l nm"><b>${bc(o.c)?'⚠ ':''}${esc(o.c.name)}</b><small>${esc(o.c.dept)} · ${esc(o.c.loc)}</small></td><td><span class="pb"><i style="width:${o.x.tot?o.x.pres/o.x.tot*100:0}%"></i></span>${o.x.pres}</td>`+cols.map(k=>`<td class="${o.x[k]?'':'z'}">${o.x[k]}</td>`).join('')+'</tr>').join('')||'<tr><td class="l" colspan="12">No contractor matches. Clear the search or department filter.</td></tr>';
  $('tf').innerHTML=`<tr><td class="l" colspan="2">Total, ${fd(sel)}</td><td>${S.pres}</td>`+cols.map(k=>`<td>${S[k].toLocaleString()}</td>`).join('')+'</tr>';
  pie(cs);if(cur!==null)detail();else if(gcur!==null)grp(gcur)}
 let PG=[],gcur=null;
@@ -410,13 +426,17 @@ let fs0=null;try{fs0=localStorage.getItem('mp-fh')}catch(e){}
 if(fs0==='1')tp.classList.add('fh');
 let st=null;try{st=localStorage.getItem('mp-theme')}catch(e){}
 setTh(st&&TH.some(x=>x[0]===st)?st:(getComputedStyle(document.documentElement).colorScheme==='dark'?'dark':'light'),0);
+function fixY(x){if(!x||!x.dates||!x.dates.length)return x;const yc={};x.dates.forEach(d=>{const y=d.slice(0,4);yc[y]=(yc[y]||0)+1});const my=Object.keys(yc).sort((a,b)=>yc[b]-yc[a])[0],mp={};
+ x.dates.forEach(d=>{if(d.slice(0,4)!==my)mp[d]=my+d.slice(4)});if(!Object.keys(mp).length)return x;
+ const rn=o=>{if(!o)return o;const n={};Object.keys(o).forEach(k=>{if(!mp[k])n[k]=o[k]});Object.keys(o).forEach(k=>{if(mp[k]&&!(mp[k] in n))n[mp[k]]=o[k]});return n},ra=a=>[...new Set((a||[]).map(d=>mp[d]||d))].sort();
+ return{...x,dates:ra(x.dates),contractors:x.contractors.map(c=>({...c,d:rn(c.d),x:rn(c.x||{}),xr:rn(c.xr||{})})),pw:rn(x.pw||{}),gr:rn(x.gr||{}),gt:rn(x.gt),sm:rn(x.sm),asm:ra(x.asm),cm:ra(x.cm)}}
 const MK='mp-data-v1',ck=c=>(c.name+'|'+nl(c.loc)).toUpperCase().replace(/\s+/g,' '),Z8=()=>[0,0,0,0,0,0,0,0];
-function merge(base,p){const U=(a,b)=>[...new Set([...(a||[]),...(b||[])])].sort(),m={dates:U(base.dates,p.dates),contractors:base.contractors.map(c=>({...c,d:{...c.d},x:{...(c.x||{})}})),gt:(base.gt||p.gt)?{...(base.gt||{}),...(p.gt||{})}:null,sm:{...(base.sm||{}),...(p.sm||{})},asm:U(base.asm,p.asm),cm:U(base.cm,p.cm)};
- m.contractors.forEach(c=>p.dates.forEach(d=>{delete c.d[d];delete c.x[d]}));
+function merge(base,p){const U=(a,b)=>[...new Set([...(a||[]),...(b||[])])].sort(),m={dates:U(base.dates,p.dates),contractors:base.contractors.map(c=>({...c,d:{...c.d},x:{...(c.x||{})},xr:{...(c.xr||{})}})),pw:{...(base.pw||{})},gr:{...(base.gr||{}),...(p.gr||{})},gt:(base.gt||p.gt)?{...(base.gt||{}),...(p.gt||{})}:null,sm:{...(base.sm||{}),...(p.sm||{})},asm:U(base.asm,p.asm),cm:U(base.cm,p.cm)};
+ m.contractors.forEach(c=>p.dates.forEach(d=>{delete c.d[d];delete c.x[d];delete c.xr[d]}));p.dates.forEach(d=>{delete m.pw[d]});Object.assign(m.pw,p.pw||{});
  const kk=l=>{const n={};return l.map(c=>{const k=ck(c);n[k]=(n[k]||0)+1;return k+'#'+n[k]})},ix={};kk(m.contractors).forEach((k,i)=>ix[k]=i);
  const pk=kk(p.contractors);
- p.contractors.forEach((pc,pi)=>{let c=m.contractors[ix[pk[pi]]];if(!c){c={...pc,d:{},x:{}};ix[pk[pi]]=m.contractors.push(c)-1}
-  p.dates.forEach(d=>{c.d[d]=pc.d[d]||Z8();c.x[d]=(pc.x||{})[d]||0})});
+ p.contractors.forEach((pc,pi)=>{let c=m.contractors[ix[pk[pi]]];if(!c){c={...pc,d:{},x:{},xr:{}};ix[pk[pi]]=m.contractors.push(c)-1}
+  p.dates.forEach(d=>{c.d[d]=pc.d[d]||Z8();c.x[d]=(pc.x||{})[d]||0;if((pc.xr||{})[d])c.xr[d]=pc.xr[d]})});
  return m}
 function pickSheet(wb){let best=null;
  wb.SheetNames.forEach(nm=>{try{const p=parse(XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:null}));
@@ -424,10 +444,10 @@ function pickSheet(wb){let best=null;
   const sc=[/manpower/i.test(nm)?1:0,p.dates[p.dates.length-1],p.dates.length];
   if(!best||sc[0]>best.sc[0]||(sc[0]===best.sc[0]&&(sc[1]>best.sc[1]||(sc[1]===best.sc[1]&&sc[2]>best.sc[2]))))best={p,nm,sc}}catch(e){}});return best}
 function load(f){const rd=new FileReader();rd.onload=()=>{let nms='';try{const wb=XLSX.read(rd.result,{type:'array',cellDates:true});nms=wb.SheetNames.join(', ');const b=pickSheet(wb);
- if(!b)throw 0;D=merge(D,b.p);src=f.name+' \u2022 sheet: '+b.nm+' (added to saved data)';try{localStorage.setItem(MK,JSON.stringify(D))}catch(e){}sel=b.p.dates[b.p.dates.length-1];render();runChk(true);ghPush()}catch(e){$('src').textContent='Could not read '+f.name+(nms?' (sheets: '+nms+')':'')+': no sheet has day blocks with Day, Night, Leave and Total columns.'}};rd.readAsArrayBuffer(f)}
+ if(!b)throw 0;D=fixY(merge(D,b.p));src=f.name+' \u2022 sheet: '+b.nm+' (added to saved data)';try{localStorage.setItem(MK,JSON.stringify(D))}catch(e){}sel=b.p.dates[b.p.dates.length-1];render();runChk(true);ghPush()}catch(e){$('src').textContent='Could not read '+f.name+(nms?' (sheets: '+nms+')':'')+': no sheet has day blocks with Day, Night, Leave and Total columns.'}};rd.readAsArrayBuffer(f)}
 $('up').onclick=()=>$('file').click();$('file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])});
-try{const sv=JSON.parse(localStorage.getItem(MK)||'null');if(sv&&sv.dates&&sv.dates.length&&sv.contractors){D=merge(EMB,sv);src='Saved data'}}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem(MK)||'null');if(sv&&sv.dates&&sv.dates.length&&sv.contractors){D=fixY(merge(EMB,sv));src='Saved data'}}catch(e){}
 $('up').insertAdjacentHTML('afterend',' <button id="rs" type="button" title="Delete saved uploads and go back to the original data">Reset data</button>');
 $('rs').className=$('up').className;$('rs').onclick=()=>{if($('rs').dataset.c){try{localStorage.removeItem(MK)}catch(e){}D=EMB;src='Manual Manpower Count';sel=D.dates[D.dates.length-1];$('rs').textContent='Reset data';delete $('rs').dataset.c;render();runChk(false)}else{$('rs').dataset.c=1;$('rs').textContent='Click again to confirm'}};
 
@@ -438,9 +458,9 @@ const b64=t=>{const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.lengt
 const ghSay=t=>{const e=$('ghs');if(e)e.textContent=t};
 function ghBtn(){const e=$('gh');if(e)e.textContent=ghTok()?'Online save: ON':'Online save: OFF'}
 async function ghPull(){if(!GH)return;try{const r=await fetch(GU,{headers:{Accept:'application/vnd.github.raw'},cache:'no-store'});if(!r.ok)return;const p=await r.json();if(!p||!p.dates||!p.dates.length||!p.contractors)return;
- const last=D.dates[D.dates.length-1];D=merge(D,p);src='Saved online';sel=D.dates[D.dates.length-1];render();runChk(false);
+ D=fixY(merge(D,p));src='Saved online';sel=D.dates[D.dates.length-1];render();runChk(false);
  try{localStorage.setItem(MK,JSON.stringify(D))}catch(e){}}catch(e){}}
-async function ghPush(){const t=ghTok();if(!GH||!t)return;const h={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};ghSay('Saving online…');
+async function ghPush(){const t=ghTok();if(!GH){ghSay('Saved in this browser only: online save works only on the GitHub Pages address.');return}if(!t){ghSay('NOT saved online: Online save is OFF on this browser. Click the Online save button and paste the token once, then upload again.');return}const h={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};ghSay('Saving online…');
  try{let sha;const g=await fetch(GU,{headers:h,cache:'no-store'});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw g.status;
   const r=await fetch(GU,{method:'PUT',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({message:'Dashboard data up to '+D.dates[D.dates.length-1],content:b64(JSON.stringify(D)),...(sha?{sha}:{})})});
   if(!r.ok)throw r.status;ghSay('Saved online. Every device will now show data up to '+fd(D.dates[D.dates.length-1])+'.')}
@@ -450,5 +470,13 @@ $('gh').className=$('up').className;ghBtn();
 $('gh').onclick=()=>{if(!GH){alert('Online save works only on the GitHub Pages address (https://USER.github.io/REPO/).');return}
  const t=prompt('Online save setup\n\nPaste a GitHub fine-grained token that has Contents: Read and write access to the repo "'+GH.o+'/'+GH.r+'".\nLeave empty and press OK to turn online save off.',ghTok());if(t===null)return;
  try{t.trim()?localStorage.setItem(GK,t.trim()):localStorage.removeItem(GK)}catch(e){}ghBtn();if(t.trim())ghPush();else ghSay('Online save is off.')};
+
+/* ---- red warning bar for the selected day ---- */
+document.head.insertAdjacentHTML('beforeend','<style>#dcb{margin:10px 0;padding:10px 14px;border:2px solid #ef4444;background:#fee2e2;border-radius:10px;color:#7f1d1d;font-size:13px;line-height:1.4}#dcb b{color:#b91c1c}#dcb ul{margin:6px 0 6px 18px;padding:0}#dcb button{margin-top:4px;background:#dc2626;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer}tr.badr td{background:rgba(239,68,68,.22)!important}tr.badr .nm b{color:#b91c1c}button.dcw{background:#b91c1c!important;border-color:#ef4444!important;color:#fff!important;font-weight:700!important}</style>');
+$('kp').insertAdjacentHTML('beforebegin','<div id="dcb" style="display:none"></div>');
+function badBar(){const e=$('dcb');if(!e)return;const ds=sel.includes('..')?RI(sel):[sel],it=DCI.filter(t=>ds.some(d=>t.startsWith(fd(d)+':')||t.startsWith(fd(d)+',')));
+ if(!it.length){e.style.display='none';return}
+ e.style.display='';e.innerHTML='<b>\u26a0 '+it.length+' problem(s) found in the Excel for '+esc(fd(sel))+'. The numbers on this day may be wrong.</b><ul>'+it.slice(0,4).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+(it.length>4?'<div>+ '+(it.length-4)+' more</div>':'')+'<button id="dcbv" type="button">Show all problems</button>';$('dcbv').onclick=dcShow}
+{const _r=render;render=function(){_r.apply(this,arguments);badBar()}}
 sel=D.dates[D.dates.length-1];render();runChk(false);ghPull();
 </script></body></html>
