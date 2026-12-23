@@ -152,7 +152,7 @@ function parse(rows){
  const map=h=>h==='day'?'day':h.startsWith('night')?'night':h==='staff'?'staff':h.startsWith('new')?'newreg':(h==='leave'||h.startsWith('leave but'))?'leave':(h.startsWith('rest')&&h.includes('not well'))?'restnw':h==='rest'?'rest':h.includes('not well')?'notwell':h.startsWith('left')?'left':h.startsWith('total')?'total':null;
  const add=(o,k,c)=>{(o.cols[k]=o.cols[k]||[]).push(c)};
  for(let c=0;c<H.length;c++){const h=n(H[c]);if(!h)continue;
-  if(!cur&&h.startsWith('staff')&&h.includes('total')&&bl.length){bl[bl.length-1].cols.staff=[c];continue}
+  if(!cur&&h.startsWith('staff')&&bl.length&&!bl[bl.length-1].cols.staff&&(h.includes('total')||c===bl[bl.length-1].cols.total[0]+1)){bl[bl.length-1].cols.staff=[c];continue}
   if(h==='day')cur={c0:c,cols:{}};if(!cur)continue;const k=map(h);
   if(k==='restnw'){add(cur,'rest',c);cur.comb=1}else if(k)add(cur,k,c);
   if(k==='total'){if(cur.cols.day&&cur.cols.night&&cur.cols.leave)bl.push(cur);cur=null}}
