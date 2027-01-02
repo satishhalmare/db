@@ -134,11 +134,10 @@ label{color:var(--mut);font-size:13px}label select{margin-left:6px;color:var(--i
 <div class="row" id="tbar"><button id="prev" aria-label="Previous day">‹</button><select id="dsel" aria-label="Date"></select><button id="next" aria-label="Next day">›</button><span id="crg" style="display:none;gap:6px;align-items:center"><select id="cfa" aria-label="From date"></select><span>to</span><select id="cfb" aria-label="To date"></select></span>
 <select id="dept" aria-label="Department"><option value="">All departments</option></select>
 <select id="cf" aria-label="Contractor"><option value="">All contractors</option></select><select id="lf" aria-label="Location"><option value="">All locations</option></select><select id="tyf" aria-label="Type"><option value="">All types</option></select>
-<button id="rp">Left / Leave / Rest / New report</button><button id="rp2">Day / Night report</button><button id="cb">☎ Contractor contacts</button></div></div>
+<span id="hsw" class="c"><button id="hsb" type="button" title="Search contractor" aria-label="Search contractor">🔍</button><input id="hs" type="search" placeholder="🔍 Search contractor" autocomplete="off" aria-label="Search contractor"><div id="hsr"></div></span><button id="rp">Left / Leave / Rest / New report</button><button id="rp2">Day / Night report</button><button id="cb">☎ Contractor contacts</button></div></div>
 <div class="hero"><div><div class="big" id="bt">0</div><div class="hl" id="bl">Workers on the sheet</div></div><div><div class="strip" id="strip"></div><div class="leg" id="leg"></div></div></div>
 <div class="kp" id="kp"></div>
 <div class="g2"><div class="pn"><h2>Daily trend</h2><div id="tc"></div></div><div class="pn"><div class="row" style="margin:0 0 8px;justify-content:space-between"><h2 id="dph" style="margin:0">Department share</h2><select id="dpm" aria-label="Department share based on"><option value="p">Present (day + night)</option><option value="t">Total workers</option><option value="day">Day shift</option><option value="night">Night shift</option><option value="newreg">New registered</option><option value="leave">On leave</option><option value="rest">Rest day</option><option value="notwell">Not well in camp</option><option value="left">Left / exited</option><option value="staff">Staff</option></select></div><div id="dp"></div><div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--ln)"><h2>By department <button id="dclr" type="button" style="display:none;margin-left:10px;font:inherit;font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--ln);background:transparent;color:var(--ink);cursor:pointer;vertical-align:middle">✕ Clear filter</button></h2><div id="db"></div></div></div></div>
-<div class="g2h" style="grid-template-columns:1fr"><div class="pn"><h2 id="l7h">Manpower trend: Day, Night and Total workers</h2><div class="row" style="margin-bottom:10px"><label>Period<select id="l7p"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option><option value="all">All days</option><option value="c">Custom range</option></select></label><label>Style<select id="l7s"><option value="stack">Stacked bars + Total line</option><option value="line">Lines with dots</option><option value="bars">Grouped bars</option></select></label><span id="l7r" style="display:none;gap:8px;align-items:center"><label>From<select id="l7f"></select></label><label>To<select id="l7t"></select></label></span></div><div class="cc" id="l7"></div><div class="ft" id="l7n"></div></div></div>
 <div class="g2h"><div class="pn"><h2>Share chart</h2><div class="row" style="margin-bottom:12px"><label>Color by<select id="pc"><option value="status">Worker status</option><option value="dept">Department</option><option value="loc">Working location</option><option value="con">Contractor</option></select></label><label>Sector size by<select id="ps"><option value="tot">Total workers</option><option value="pres">Present (day + night)</option><option value="day">Day shift</option><option value="night">Night shift</option><option value="newreg">New registered</option><option value="leave">On leave</option><option value="rest">Rest day</option><option value="notwell">Not well in camp</option><option value="left">Left / exited</option><option value="staff">Staff</option></select></label></div><div id="pie"></div><div class="ft">Follows the date and the filters above. Worker status always splits the day’s workers by status.</div></div><div class="pn"><h2>Supply and Measurement Contracts</h2><div id="ctb"></div></div></div>
 <div class="row" id="tflt" style="margin:14px 0 8px"><select id="dept2" aria-label="Department"></select><select id="cf2" aria-label="Contractor"></select><select id="lf2" aria-label="Location"></select><select id="ty2" aria-label="Type"></select><button id="fclr" type="button">✕ Clear filters</button></div>
 <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></div>
@@ -335,7 +334,7 @@ async function dlC(c){const m=$('pdm');if(typeof XLSX==='undefined'){m.textConte
  try{await saveX('Manpower_'+nm+'_'+(rg?sel.replace('..','_to_'):sel)+'.xlsx',new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:XM}));m.textContent=DL?'Saved.':'Download started. Check your Downloads folder.'}catch(e){m.textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save the file ('+((e&&e.code)||'error')+').'}}
 function detail(){const c=D.contractors[cur],ds=D.dates,x=v(c,sel),isRg=sel.includes('..'),opts=ds.map(d=>`<option value="${d}">${fd(d)}</option>`).join('');
  $('md').innerHTML=`<div class="mh"><div><h2>${esc(c.name)}</h2><span class="tag">${esc(c.dept||'–')}</span><span class="tag">${esc(c.loc||'–')}</span><span class="tag">${esc(c.type||'–')}</span></div><button id="x">✕</button></div>
- <div class="row" style="margin-bottom:10px"><select id="pm" aria-label="Period"><option value="d" ${isRg?'':'selected'}>Single day</option><option value="r" ${isRg?'selected':''}>Custom range</option></select>${isRg?`<select id="pfa" aria-label="From date">${opts}</select><span>to</span><select id="pfb" aria-label="To date">${opts}</select>`:`<button id="mp">‹</button><b>${fd(sel)}</b><button id="mn">›</button>`}</div>${isRg?`<div class="ft" style="margin:0 0 8px">Totals add up the daily figures for ${RI(sel).length} days.</div>`:''}
+ ${ctRow(c)}<div class="row" style="margin-bottom:10px"><select id="pm" aria-label="Period"><option value="d" ${isRg?'':'selected'}>Single day</option><option value="r" ${isRg?'selected':''}>Custom range</option></select>${isRg?`<select id="pfa" aria-label="From date">${opts}</select><span>to</span><select id="pfb" aria-label="To date">${opts}</select>`:`<button id="mp">‹</button><b>${fd(sel)}</b><button id="mn">›</button>`}</div>${isRg?`<div class="ft" style="margin:0 0 8px">Totals add up the daily figures for ${RI(sel).length} days.</div>`:''}
  <div class="kp">${[['pres','Present'],...K.filter(k=>k!=='staff').map(k=>[k,L[k]]),['tot','Total workers'],['staff','Staff']].map(([k,l])=>`<div class="k" style="--kc:var(--${k=='pres'?'day':k=='tot'?'ink':k})"><div class="kv">${x[k]}</div><span>${l}</span></div>`).join('')}</div>
  <div class="pn"><h2>Trend</h2>${line([{c:'--ink',f:d=>v(c,d).tot},{c:'--day',f:d=>v(c,d).pres},{c:'--left',f:d=>v(c,d).left},{c:'--leave',f:d=>v(c,d).leave}],ds,200)}<div class="ft">Dark: total · blue: present · red: left · amber: leave</div></div>
  <div class="pn" style="margin-top:12px"><h2>Day-by-day</h2><div class="dt"><table><thead><tr><th class="l">Date</th><th>Present</th>${K.filter(k=>k!=='staff').map(k=>`<th>${L[k]}</th>`).join('')}<th>Total</th><th>Staff</th></tr></thead><tbody>${ds.slice().reverse().map(d=>{const o=v(c,d);return`<tr data-d="${d}" class="${(isRg?RI(sel).includes(d):d===sel)?'s':''}"><td class="l">${fd(d)}</td><td>${o.pres}</td>${K.filter(k=>k!=='staff').map(k=>`<td>${o[k]}</td>`).join('')}<td>${o.tot}</td><td>${o.staff}</td></tr>`}).join('')}</tbody>${isRg?`<tfoot><tr><td class="l">Total, ${RI(sel).length} days</td><td>${x.pres}</td>${K.filter(k=>k!=='staff').map(k=>`<td>${x[k]}</td>`).join('')}<td>${x.tot}</td><td>${x.staff}</td></tr></tfoot>`:''}</table></div></div>
@@ -477,7 +476,7 @@ $('rs').insertAdjacentHTML('afterend',' <button id="gh" type="button" title="Sav
 $('gh').className=$('up').className;ghBtn();
 $('gh').onclick=()=>{if(!GH){alert('Online save works only on the GitHub Pages address (https://USER.github.io/REPO/).');return}
  const t=prompt('Online save setup\n\nPaste a GitHub fine-grained token that has Contents: Read and write access to the repo "'+GH.o+'/'+GH.r+'".\nLeave empty and press OK to turn online save off.',ghTok());if(t===null)return;
- try{t.trim()?localStorage.setItem(GK,t.trim()):localStorage.removeItem(GK)}catch(e){}ghBtn();if(t.trim())ghPush();else ghSay('Online save is off.')};
+ try{t.trim()?localStorage.setItem(GK,t.trim()):localStorage.removeItem(GK)}catch(e){}ghBtn();if(t.trim()){ghPush();if(ctDirty())ctPush()}else ghSay('Online save is off.')};
 
 /* ---- red warning bar for the selected day ---- */
 document.head.insertAdjacentHTML('beforeend','<style>#dcb{margin:10px 0;padding:10px 14px;border:2px solid #ef4444;background:#fee2e2;border-radius:10px;color:#7f1d1d;font-size:13px;line-height:1.4}#dcb b{color:#b91c1c}#dcb ul{margin:6px 0 6px 18px;padding:0}#dcb.ic{border:0;background:transparent;padding:0;margin:8px 0}#dcb.ic button.ib{position:relative;width:34px;height:34px;padding:0;margin:0;border-radius:50%;font-size:17px;line-height:1;display:inline-flex;align-items:center;justify-content:center}#dcb.ic button.ib i{position:absolute;top:-5px;right:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:8px;background:#fff;color:#b91c1c;border:1px solid #ef4444;font:700 10px/14px Arial,sans-serif;font-style:normal;text-align:center}#dcb.c button,#dcb .bt button{margin-top:0}#dcb .bt{display:flex;gap:8px;flex-wrap:wrap}#dcb button.hd{background:transparent;color:#b91c1c;border:1px solid #ef4444}#dcb button{margin-top:4px;background:#dc2626;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer}tr.badr td{background:rgba(239,68,68,.22)!important}tr.badr .nm b{color:#b91c1c}button.dcw{background:#b91c1c!important;border-color:#ef4444!important;color:#fff!important;font-weight:700!important}</style>');
@@ -499,25 +498,71 @@ const ctDirty=f=>{try{if(f===undefined)return localStorage.getItem('mp-contacts-
 function ctMsg(t){CTM=t;const e=$('cm');if(e)e.textContent=t}
 async function ctPush(){try{localStorage.setItem('mp-contacts',JSON.stringify(CON))}catch(e){}ctDirty(1);
  const t=ghTok();if(!GH){ctMsg('Saved in this browser.');return}
- if(!t){ctMsg('Saved in this browser only. Turn on Online save (top bar) to share it with all devices.');return}
+ if(!t){ctMsg('Saved in this browser only. Click "Turn on Online save" below to share it with all devices.');return}
  ctMsg('Saving online\u2026');
  try{const h={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};let sha;const g=await fetch(CU,{headers:h,cache:'no-store'});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw g.status;
-  const r=await fetch(CU,{method:'PUT',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({message:'Contractor contacts update',content:b64(JSON.stringify(CON)),...(sha?{sha}:{})})});
+  const r=await fetch(CU,{method:'PUT',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify({message:'Contractor contacts update',content:b64(JSON.stringify({v:2,kh:CK.h,ks:CK.s,list:CON})),...(sha?{sha}:{})})});
   if(!r.ok)throw r.status;ctDirty(0);ctMsg('Saved. All devices will show this list.')}
  catch(e){ctMsg('Saved in this browser only: could not save online ('+(e&&e.message||e)+').')}}
-async function ctPull(){if(!GH||ctDirty())return;try{const r=await fetch(CU,{headers:{Accept:'application/vnd.github.raw'},cache:'no-store'});if(!r.ok)return;const v=await r.json();
- if(Array.isArray(v)&&v.length&&v.every(c=>c&&c.n&&Array.isArray(c.e)&&Array.isArray(c.p))){CON=v;try{localStorage.setItem('mp-contacts',JSON.stringify(CON))}catch(e){}if($('cr')&&$('cq'))crun()}}catch(e){}}
+async function ctPull(){if(!GH||ctDirty())return;try{const r=await fetch(CU,{headers:{Accept:'application/vnd.github.raw'},cache:'no-store'});if(!r.ok)return;const j=await r.json(),v=Array.isArray(j)?j:(j&&j.list);
+ if(Array.isArray(v)&&v.length&&v.every(c=>c&&c.n&&Array.isArray(c.e)&&Array.isArray(c.p))){CON=v;if(j&&!Array.isArray(j)&&j.kh&&j.ks){CK={s:j.ks,h:j.kh};ctKeySave()}try{localStorage.setItem('mp-contacts',JSON.stringify(CON))}catch(e){}if($('cr')&&$('cq'))crun()}}catch(e){}}
 function ctClip(t,m){const done=()=>ctMsg(m);try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>{});return}}catch(e){}
  try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}catch(e){}}
 const ctPh=x=>x.slice(0,5)+' '+x.slice(5),ctOk=x=>/^[6-9]\d{9}$/.test(x),ctClose=()=>$('ov').classList.remove('on');
+
+function sha256(str){const b=new TextEncoder().encode(str),l=b.length,n=((l+9+63)>>6)<<6,w=new Uint8Array(n);w.set(b);w[l]=128;const v=new DataView(w.buffer);v.setUint32(n-4,(l*8)>>>0);v.setUint32(n-8,Math.floor(l*8/4294967296));
+ const pr=[];for(let c=2;pr.length<64;c++)if(pr.every(q=>c%q))pr.push(c);const k=pr.map(q=>Math.floor((Math.cbrt(q)%1)*4294967296)),h=pr.slice(0,8).map(q=>Math.floor((Math.sqrt(q)%1)*4294967296)),x=new Uint32Array(64),r=(a,c)=>(a>>>c)|(a<<(32-c));
+ for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)x[i]=v.getUint32(o+i*4);for(let i=16;i<64;i++){const s0=r(x[i-15],7)^r(x[i-15],18)^(x[i-15]>>>3),s1=r(x[i-2],17)^r(x[i-2],19)^(x[i-2]>>>10);x[i]=(x[i-16]+s0+x[i-7]+s1)>>>0}
+  let[a,b2,c,d,e,f,g,hh]=h;for(let i=0;i<64;i++){const S1=r(e,6)^r(e,11)^r(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+k[i]+x[i])>>>0,S0=r(a,2)^r(a,13)^r(a,22),mj=(a&b2)^(a&c)^(b2&c),t2=(S0+mj)>>>0;hh=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b2;b2=a;a=(t1+t2)>>>0}
+  [a,b2,c,d,e,f,g,hh].forEach((q,i)=>{h[i]=(h[i]+q)>>>0})}
+ return h.map(q=>q.toString(16).padStart(8,'0')).join('')}
+let CK=(()=>{try{const q=JSON.parse(localStorage.getItem('mp-ckey')||'null');if(q&&q.h&&q.s)return q}catch(e){}return{s:'',h:''}})();
+const ctKeySave=()=>{try{localStorage.setItem('mp-ckey',JSON.stringify(CK))}catch(e){}},ctRnd=()=>Array.from({length:16},()=>Math.floor(Math.random()*256).toString(16).padStart(2,'0')).join('');
+function ctKeyDlg(o){return new Promise(res=>{const old=$('ctk');if(old)old.remove();
+ const FI='width:100%;box-sizing:border-box;font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--ln);background:transparent;color:var(--ink)',el=document.createElement('div');el.id='ctk';el.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px';
+ el.innerHTML=`<div class="pn" style="width:340px;max-width:100%;padding:18px;display:grid;gap:10px;background:var(--pan);color:var(--ink)"><h2 style="margin:0">${esc(o.title)}</h2><div class="ft" style="margin:0">${esc(o.msg||'')}</div><input id="ctk1" type="password" autocomplete="off" placeholder="${o.two?'New key (at least 4 characters)':'Key'}" style="${FI}">${o.two?`<input id="ctk2" type="password" autocomplete="off" placeholder="Type the new key again" style="${FI}">`:''}<div id="ctke" style="color:#dc2626;font-weight:600;min-height:1em"></div><div class="row"><button class="go" id="ctko" type="button" style="background:#f6c90e;color:#1a1a1a;font-weight:700">OK</button><button id="ctkc" type="button">Cancel</button></div></div>`;
+ document.body.appendChild(el);const done=q=>{el.remove();res(q)},go=()=>{const k=$('ctk1').value,e=o.check?o.check(k,o.two?$('ctk2').value:null):'';if(e){$('ctke').textContent=e;return}done(k)};
+ $('ctko').onclick=go;$('ctkc').onclick=()=>done(null);el.addEventListener('keydown',ev=>{if(ev.key==='Enter')go();else if(ev.key==='Escape')done(null)});el.addEventListener('mousedown',ev=>{if(ev.target===el)done(null)});$('ctk1').focus()})}
+const ctNew=()=>ctKeyDlg({title:'Create a key',msg:'Choose a key (at least 4 characters). You will need it every time you add, edit or delete a contractor. Keep it safe.',two:1,check:(a,b)=>a.length<4?'The key must have at least 4 characters.':a!==b?'The two keys are not the same.':''});
+async function ctAuth(act){
+ if(!CK.h){const k=await ctNew();if(k===null)return false;CK={s:ctRnd(),h:''};CK.h=sha256(CK.s+':'+k);ctKeySave();ctPush();return true}
+ const k=await ctKeyDlg({title:'Enter key',msg:'Enter the key to '+act+'.',check:a=>sha256(CK.s+':'+a)===CK.h?'':'Wrong key. Try again.'});return k!==null}
+async function ctChangeKey(){if(!(await ctAuth('change the key')))return;const k=await ctNew();if(k===null)return;CK={s:ctRnd(),h:''};CK.h=sha256(CK.s+':'+k);ctKeySave();ctPush();if($('cr'))crun()}
+const ctNorm=t=>String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,''),ctFor=n=>CON.filter(c=>ctNorm(c.n)===ctNorm(n));
+function ctRow(c){const f=ctFor(c.name),p=[...new Set(f.flatMap(x=>x.p))],e=[...new Set(f.flatMap(x=>x.e))],A='color:inherit;text-decoration:underline dotted';
+ if(!p.length&&!e.length)return'<div class="ft" style="margin:0 0 10px">\u260e No contact saved for this contractor in the contact list.</div>';
+ return'<div style="display:flex;gap:6px 22px;flex-wrap:wrap;margin:2px 0 12px;font-weight:600">'+(p.length?'<span>\u260e '+p.map(x=>ctOk(x)?`<a href="tel:+91${x}" style="${A}">${ctPh(x)}</a>`:`<span style="color:#dc2626" title="Not a valid 10-digit number">${esc(x)} \u26a0</span>`).join(' \u00b7 ')+'</span>':'')+(e.length?'<span>\u2709 '+e.map(x=>`<a href="mailto:${esc(x)}" style="${A}">${esc(x)}</a>`).join(' \u00b7 ')+'</span>':'')+'</div>'}
+/* ---- header search: suggestions while typing, click a name to get the full data ---- */
+document.head.insertAdjacentHTML('beforeend','<style>#hsw{position:relative;display:inline-block}#hsb{background:#1c313b;border:1px solid #2e4650;color:#e6eef1;border-radius:8px;padding:9px 14px;font-size:18px;line-height:1.2;cursor:pointer}#hsb:hover{background:#26414d}#hsw.c #hs{display:none}#hsw:not(.c) #hsb{display:none}#hs{background:#1c313b;border:1px solid #2e4650;color:#e6eef1;border-radius:8px;padding:10px 12px;font:inherit;min-width:230px}#hs::placeholder{color:#9fb3bb}#hsr{display:none;position:fixed;z-index:99998;overflow:auto;background:#1c313b;border:1px solid #2e4650;border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.5)}.hsi,.hsn{padding:9px 12px;color:#e6eef1;cursor:pointer}.hsi.on,.hsi:hover{background:#26414d}.hsi b{display:block}.hsi small{color:#9fb3bb}.hsn{cursor:default;color:#9fb3bb;font-size:12px;position:sticky;top:0;background:#1c313b;border-bottom:1px solid #2e4650}#hsr mark{background:#f6c90e;color:#1a1a1a;border-radius:3px;padding:0 1px}</style>');
+const hsHl=(t,q)=>{const i=q?t.toLowerCase().indexOf(q):-1;return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+function hsFind(q){const qd=q.replace(/\D/g,''),all=D.contractors.map((c,i)=>({c,i,hit:''}));
+ if(!q)return all.sort((a,b)=>a.c.name.localeCompare(b.c.name));
+ return all.filter(o=>{if(o.c.name.toLowerCase().includes(q))return true;for(const x of ctFor(o.c.name)){const m=x.e.find(t=>t.includes(q));if(m){o.hit='\u2709 '+m;return true}if(qd.length>=4){const p=x.p.find(t=>t.includes(qd));if(p){o.hit='\u260e '+ctPh(p);return true}}}return false}).sort((a,b)=>(a.c.name.toLowerCase().startsWith(q)?0:1)-(b.c.name.toLowerCase().startsWith(q)?0:1)||a.c.name.localeCompare(b.c.name))}
+function hsPos(){const e=$('hsr');if(e.style.display==='none')return;const r=$('hs').getBoundingClientRect();e.style.left=Math.max(6,Math.min(r.left,innerWidth-Math.min(340,innerWidth-12)-6))+'px';e.style.top=(r.bottom+4)+'px';e.style.width=Math.min(Math.max(r.width,340),innerWidth-12)+'px';e.style.maxHeight=Math.max(140,Math.min(420,innerHeight-r.bottom-16))+'px'}
+function hsShow(){const q=$('hs').value.trim().toLowerCase(),r=hsFind(q),e=$('hsr');
+ e.innerHTML='<div class="hsn">'+(q?r.length+' match'+(r.length===1?'':'es')+' \u00b7 \u2191 \u2193 to move, Enter to open':D.contractors.length+' contractors \u00b7 type to search by name, mobile or email')+'</div>'+(r.length?r.map(({c,i,hit},k)=>`<div class="hsi${k?'':' on'}" data-hs="${i}"><b>${hsHl(c.name,q)}</b><small>${esc([c.dept,c.loc,TYP(c.type)].filter(Boolean).join(' \u00b7 '))}${hit?' \u00b7 '+esc(hit):''}</small></div>`).join(''):'<div class="hsn" style="font-size:14px">No contractor found</div>');
+ e.style.display='block';hsPos();e.scrollTop=0}
+const hsHide=()=>{$('hsr').style.display='none'};
+const hsFold=()=>{hsHide();if(!$('hs').value.trim())$('hsw').classList.add('c')},hsExpand=()=>{$('hsw').classList.remove('c');$('hs').focus();hsShow()};
+function hsOpen(i){$('hs').value='';$('hs').blur();hsFold();cur=+i;gcur=null;detail()}
+function hsMove(n){const l=[...$('hsr').querySelectorAll('.hsi')];if(!l.length)return;let k=l.findIndex(x=>x.classList.contains('on'));l.forEach(x=>x.classList.remove('on'));k=(k+n+l.length)%l.length;l[k].classList.add('on');if(l[k].scrollIntoView)l[k].scrollIntoView({block:'nearest'})}
+$('hs').oninput=hsShow;$('hs').onfocus=hsShow;$('hs').onclick=hsShow;$('hsb').onclick=hsExpand;
+$('hs').onblur=()=>setTimeout(()=>{if(!$('hs').value.trim()&&document.activeElement!==$('hs'))hsFold()},220);
+$('hs').onkeydown=ev=>{if(ev.key==='ArrowDown'){ev.preventDefault();if($('hsr').style.display==='none')hsShow();else hsMove(1)}else if(ev.key==='ArrowUp'){ev.preventDefault();hsMove(-1)}
+ else if(ev.key==='Enter'){const f=$('hsr').querySelector('.hsi.on');if(f)hsOpen(f.dataset.hs)}else if(ev.key==='Escape'){$('hs').value='';hsFold()}};
+$('hsr').onmousedown=ev=>ev.preventDefault();
+$('hsr').onclick=ev=>{const t=ev.target.closest('.hsi');if(t)hsOpen(t.dataset.hs)};
+$('hsr').onmousemove=ev=>{const t=ev.target.closest('.hsi');if(t&&!t.classList.contains('on')){$('hsr').querySelectorAll('.hsi.on').forEach(x=>x.classList.remove('on'));t.classList.add('on')}};
+document.addEventListener('click',ev=>{if(!ev.target.closest('#hsw')&&!ev.target.closest('#hsr'))hsFold()});
+addEventListener('resize',hsPos);addEventListener('scroll',hsPos,true);
 function ct(){cur=null;gcur=null;
  $('md').innerHTML=`<div class="mh"><div><h2>Contractor contacts</h2><span class="tag" id="cn"></span><span class="tag">Add or edit a contractor and it stays saved</span></div><button id="x">\u2715</button></div>
  <div class="pn"><div class="row"><input type="search" id="cq" placeholder="Search name, mobile or email" style="flex:1 1 260px;min-width:180px"><button class="go" id="cad" type="button" style="background:#f6c90e;color:#1a1a1a;font-weight:700">+ Add contractor</button></div></div>
  <div id="cr" style="margin-top:12px"></div>`;
- $('x').onclick=ctClose;$('cq').oninput=crun;$('cad').onclick=()=>ctForm(-1);
- $('cr').onclick=ev=>{const b=ev.target.closest('button[data-e],button[data-d]');if(!b)return;
-  if(b.dataset.e!==undefined){ctForm(+b.dataset.e);return}
-  const i=+b.dataset.d;if(confirm('Delete '+CON[i].n+' from the contact list?')){CON.splice(i,1);ctPush();crun()}};
+ $('x').onclick=ctClose;$('cq').oninput=crun;$('cad').onclick=async()=>{if(await ctAuth('add a contractor'))ctForm(-1)};
+ $('cr').onclick=async ev=>{const b=ev.target.closest('button[data-e],button[data-d]');if(!b)return;
+  if(b.dataset.e!==undefined){if(await ctAuth('edit this contractor'))ctForm(+b.dataset.e);return}
+  const i=+b.dataset.d;if(!(await ctAuth('delete this contractor')))return;if(confirm('Delete '+CON[i].n+' from the contact list?')){CON.splice(i,1);ctPush();crun()}};
  $('ov').classList.add('on');crun();$('cq').focus();ctPull()}
 function crun(){const q=($('cq').value||'').trim().toLowerCase(),qd=q.replace(/\D/g,'');
  const L=CON.map((c,i)=>[c,i]).filter(([c])=>!q||c.n.toLowerCase().includes(q)||c.e.some(x=>x.includes(q))||(qd.length>=3&&c.p.some(x=>x.includes(qd))));
@@ -527,10 +572,10 @@ function crun(){const q=($('cq').value||'').trim().toLowerCase(),qd=q.replace(/\
  $('cn').textContent=CON.length+' contractors';
  $('cr').innerHTML=`<div class="dt" style="max-height:52vh"><table><thead><tr><th class="l">Sr</th><th class="l">Contractor</th><th class="l">Mobile</th><th class="l">Email</th><th class="l"></th></tr></thead><tbody>${rows||'<tr><td class="l" colspan="5">No contractor matches this search.</td></tr>'}</tbody></table></div>
  <div class="row" style="margin-top:10px"><button id="cce" type="button">Copy emails shown (${em.length})</button><button id="ccp" type="button">Copy mobile numbers shown (${ph.length})</button><button class="go" id="cdx" type="button" style="background:#f6c90e;color:#1a1a1a;font-weight:700">Download this list (Excel)</button><span id="cm" class="ft" style="margin:0;font-weight:600"></span></div>
- <div class="ft">${L.length} of ${CON.length} contractors shown. Tap a number to call, tap an email to write. ${bad.length?'<b style="color:#dc2626">Check: '+esc(bad.join(', '))+' is not a valid 10-digit mobile number.</b> ':''}${noe} contractor(s) have no email and ${nop} have no number. ${ghTok()?'Online save is ON: changes are shared with all devices.':'Online save is OFF: changes are saved in this browser only. Turn on Online save (top bar) to share them with all devices.'} <a href="#" id="crs" style="color:inherit">Reset to the original sheet list</a></div>`;
- $('cm').textContent=CTM;
+ <div class="ft">${L.length} of ${CON.length} contractors shown. Tap a number to call, tap an email to write. ${bad.length?'<b style="color:#dc2626">Check: '+esc(bad.join(', '))+' is not a valid 10-digit mobile number.</b> ':''}${noe} contractor(s) have no email and ${nop} have no number. ${ghTok()?'Online save is ON: changes are shared with all devices.':'Online save is OFF: changes are saved in this browser only. <button type="button" id="cgh" style="font-weight:700">Turn on Online save</button> to share them with all devices.'} <a href="#" id="crs" style="color:inherit">Reset to the original sheet list</a> · <a href="#" id="ckc" style="color:inherit">Change key</a><br>${CK.h?'🔒 A key is needed to add, edit or delete.':'🔓 No key is set yet. You will be asked to create one when you add, edit or delete.'}</div>`;
+ $('cm').textContent=CTM;if($('cgh'))$('cgh').onclick=()=>{$('gh').click();if($('cr'))crun()};
  $('cce').onclick=()=>ctClip(em.join('; '),'Copied '+em.length+' email ids');$('ccp').onclick=()=>ctClip(ph.join(', '),'Copied '+ph.length+' numbers');
- $('crs').onclick=ev=>{ev.preventDefault();if(confirm('Remove all your changes and go back to the original sheet list?')){CON=CON0.map(c=>({...c}));ctPush();crun()}};
+ $('crs').onclick=async ev=>{ev.preventDefault();if(!(await ctAuth('reset the list')))return;if(confirm('Remove all your changes and go back to the original sheet list?')){CON=CON0.map(c=>({...c}));ctPush();crun()}};$('ckc').onclick=ev=>{ev.preventDefault();ctChangeKey()};
  $('cdx').onclick=async()=>{const h=['Sr No','Contractor','Email','Mobile 1','Mobile 2','Mobile 3'],o=[h,...L.map(([c],k)=>[k+1,c.n,c.e.join(', '),c.p[0]||'',c.p[1]||'',c.p[2]||''])],w=XLSX.utils.aoa_to_sheet(o);w['!cols']=[7,36,46,14,14,14].map(x=>({wch:x}));const b=XLSX.utils.book_new();XLSX.utils.book_append_sheet(b,w,'Contacts');await saveX('Contractor_contacts.xlsx',new Blob([XLSX.write(b,{type:'array',bookType:'xlsx'})],{type:XM}))}}
 function ctForm(i){const c=i>=0?CON[i]:{n:'',e:[],p:[]},FI='width:100%;box-sizing:border-box;font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--ln);background:transparent;color:var(--ink)',LB='display:grid;gap:4px';
  $('md').innerHTML=`<div class="mh"><div><h2>${i>=0?'Edit contractor':'Add new contractor'}</h2><span class="tag">${ghTok()?'Saved in this browser and online for all devices':'Saved in this browser'}</span></div><button id="x">\u2715</button></div>
@@ -553,54 +598,7 @@ function ctForm(i){const c=i>=0?CON[i]:{n:'',e:[],p:[]},FI='width:100%;box-sizin
   ctPush();ct()}}
 $('cb').onclick=()=>{CTM='';ct()};
 ctPull();
-/* ---- manpower trend: Day, Night and Total workers, last N days or custom range, 3 chart styles ---- */
-let L7P='7',L7F='',L7T='',L7S=(()=>{try{return localStorage.getItem('mp-l7s')||'stack'}catch(e){return'stack'}})();
-function l7win(){const ds=D.dates,end=sel.includes('..')?ds.indexOf(sel.split('..')[1]):ds.indexOf(sel);
- if(L7P==='c'){let f=ds.includes(L7F)?L7F:ds[0],t=ds.includes(L7T)?L7T:ds[ds.length-1];if(f>t)[f,t]=[t,f];return ds.filter(d=>d>=f&&d<=t)}
- const k=L7P==='all'?ds.length:+L7P;return ds.slice(Math.max(0,end-k+1),end+1)}
-function l7(){const e=$('l7');if(!e)return;const cs=flt(),ds=D.dates,days=l7win(),n=days.length,od=ds.map(d=>`<option value="${d}">${fd(d)}</option>`).join('');
- if(!['stack','line','bars'].includes(L7S))L7S='stack';
- $('l7p').value=L7P;$('l7s').value=L7S;$('l7r').style.display=L7P==='c'?'flex':'none';
- if(L7P==='c'){$('l7f').innerHTML=$('l7t').innerHTML=od;$('l7f').value=days[0]||ds[0];$('l7t').value=days[n-1]||ds[ds.length-1]}
- if(n<2){e.innerHTML='<div class="ft">At least 2 days are needed for a trend. Choose a longer period.</div>';$('l7n').textContent='';return}
- const S=[['day','Day shift','#2f9bff'],['night','Night shift','#8b5cf6'],['tot','Total workers','#14b8a6']].map(([k,l,c])=>({k,l,c,v:days.map(d=>cs.reduce((t,x)=>t+v(x,d)[k],0))}));
- const fit=a=>{const m=(n-1)/2,my=a.reduce((t,x)=>t+x,0)/n;let nu=0,de=0;a.forEach((y,i)=>{nu+=(i-m)*(y-my);de+=(i-m)*(i-m)});const b=de?nu/de:0;return{b,a0:my-b*m,my}};
- const W=720,H=320,L=46,R=12,T=28,B=46,pw=W-L-R,ph=H-T-B,gw=pw/n,cx=i=>L+gw*(i+.5),stp=Math.ceil(n/12),lab=n<=7,base=T+ph;
- const mx=Math.max(1,...(L7S==='stack'?[...S[2].v,...S[0].v.map((x,i)=>x+S[1].v[i])]:S.flatMap(s=>s.v))),step=nice(mx/5),nt=Math.ceil(mx/step),ym=step*nt,Y=q=>T+ph-q/ym*ph;
- const tl=(s,w,da,op)=>{const f=fit(s.v),y1=Math.max(0,f.a0),y2=Math.max(0,f.a0+f.b*(n-1)),pt='x1="'+cx(0).toFixed(1)+'" y1="'+Y(y1).toFixed(1)+'" x2="'+cx(n-1).toFixed(1)+'" y2="'+Y(y2).toFixed(1)+'"';
-  return '<line '+pt+' stroke="var(--ink)" stroke-width="'+(w+1.5)+'" stroke-linecap="round" opacity=".14"/><line '+pt+' stroke="'+(op||s.c)+'" stroke-width="'+w+'" stroke-dasharray="'+da+'" stroke-linecap="round"/>'};
- const tx=(x,y,t,sz,fill,wt)=>'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="'+sz+'" font-weight="'+(wt||600)+'" fill="'+fill+'">'+t+'</text>';
- let g='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Day, night and total workers with trend for '+n+' days">';
- for(let t=0;t<=nt;t++){const q=step*t;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(q)+'" y2="'+Y(q)+'" stroke="var(--ln)"/><text x="'+(L-6)+'" y="'+(Y(q)+4)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+fmtk(q)+'</text>'}
- if(L7S==='bars'){const bw=Math.max(2,Math.min(26,(gw-8)/3-2));
-  days.forEach((d,i)=>{S.forEach((s,si)=>{const x0=cx(i)-1.5*bw-2+si*(bw+2),val=s.v[i],y=Y(val);
-   g+='<rect x="'+x0.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,base-y).toFixed(1)+'" rx="'+(bw>6?2.5:.5)+'" fill="'+s.c+'"><title>'+esc(fd(d))+': '+s.l+' '+val.toLocaleString()+'</title></rect>';
-   if(lab)g+=tx(x0+bw/2,y-4,val.toLocaleString(),9,'var(--ink)')})});
-  S.forEach(s=>{g+=tl(s,2.5,'6 5')})}
- else if(L7S==='stack'){const bw=Math.max(4,Math.min(46,gw*.58));
-  days.forEach((d,i)=>{const dv=S[0].v[i],nv=S[1].v[i],x0=cx(i)-bw/2,y1=Y(dv),y2=Y(dv+nv);
-   g+='<rect x="'+x0.toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,base-y1).toFixed(1)+'" rx="2" fill="'+S[0].c+'"><title>'+esc(fd(d))+': Day shift '+dv.toLocaleString()+'</title></rect>';
-   g+='<rect x="'+x0.toFixed(1)+'" y="'+y2.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0,y1-y2).toFixed(1)+'" rx="2" fill="'+S[1].c+'"><title>'+esc(fd(d))+': Night shift '+nv.toLocaleString()+'</title></rect>';
-   if(lab&&bw>=26){if(base-y1>16)g+=tx(cx(i),(y1+base)/2+3.5,dv.toLocaleString(),10,'#fff');if(y1-y2>13)g+=tx(cx(i),(y1+y2)/2+3.5,nv.toLocaleString(),9,'#fff')}});
-  g+=tl(S[2],2.5,'6 5','var(--ink)');
-  g+='<polyline fill="none" stroke="'+S[2].c+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+days.map((d,i)=>cx(i).toFixed(1)+','+Y(S[2].v[i]).toFixed(1)).join(' ')+'"/>';
-  days.forEach((d,i)=>{const y=Y(S[2].v[i]);g+='<circle cx="'+cx(i).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4.5" fill="#fff" stroke="'+S[2].c+'" stroke-width="2.5"><title>'+esc(fd(d))+': Total workers '+S[2].v[i].toLocaleString()+'</title></circle>';if(lab)g+=tx(cx(i),y-10,S[2].v[i].toLocaleString(),10.5,'var(--ink)',700)})}
- else{S.forEach(s=>{const pts=days.map((d,i)=>cx(i).toFixed(1)+','+Y(s.v[i]).toFixed(1));
-   g+='<polygon points="'+cx(0).toFixed(1)+','+base+' '+pts.join(' ')+' '+cx(n-1).toFixed(1)+','+base+'" fill="'+s.c+'" opacity=".10"/>';
-   g+=tl(s,2,'3 6');
-   g+='<polyline fill="none" stroke="'+s.c+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+pts.join(' ')+'"/>';
-   days.forEach((d,i)=>{const y=Y(s.v[i]);g+='<circle cx="'+cx(i).toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(n>16?2.5:4)+'" fill="#fff" stroke="'+s.c+'" stroke-width="2.5"><title>'+esc(fd(d))+': '+s.l+' '+s.v[i].toLocaleString()+'</title></circle>';if(lab)g+=tx(cx(i),y-9,s.v[i].toLocaleString(),9.5,'var(--ink)')})})}
- days.forEach((d,i)=>{if(i%stp===0)g+=tx(cx(i),H-B+18,esc(fd(d).slice(0,6)),11,'var(--mut)',400)});
- g+='</svg>';
- const dot=(c,sh)=>'<span style="display:inline-block;width:'+(sh==='l'?18:10)+'px;height:'+(sh==='l'?3:10)+'px;border-radius:'+(sh==='c'?'50%':'2px')+';background:'+c+';margin-right:6px;vertical-align:middle"></span>',
-  lg='<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:0 0 6px 4px">'+(L7S==='stack'?'<span>'+dot(S[0].c)+'Day shift (bottom)</span><span>'+dot(S[1].c)+'Night shift (stacked on top)</span><span>'+dot(S[2].c,'l')+'Total workers (line)</span><span>'+dot('var(--ink)','l')+'Trend of Total workers (dotted)</span>':S.map(s=>'<span>'+dot(s.c,L7S==='line'?'c':'')+s.l+'</span>').join('')+'<span>'+dot('var(--ink)','l')+'Dotted = trend</span>')+'</div>';
- const chip=s=>{const f=fit(s.v),span=f.b*(n-1),rel=f.my?span/f.my:0,dir=Math.abs(rel)<.02?0:rel>0?1:-1,a=f.a0,z=f.a0+span,pc=a>0?(z/a-1)*100:null,col=dir>0?'#16a34a':dir<0?'#dc2626':'#6b7280';
-  return '<div style="flex:1 1 190px;border:1px solid var(--ln);border-left:4px solid '+s.c+';border-radius:6px;padding:8px 12px"><div style="font-size:12px;color:var(--mut)">'+s.l+'</div><div style="font-size:18px;font-weight:700;color:'+col+'">'+(dir>0?'\u25b2 Up':dir<0?'\u25bc Down':'\u25ba Flat')+(pc!=null&&dir?' '+(pc>0?'+':'')+pc.toFixed(1)+'%':'')+'</div><div style="font-size:12px;color:var(--mut)">'+(f.b>0?'+':'')+Math.round(f.b).toLocaleString()+' per day on average</div></div>'};
- e.innerHTML=lg+g+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+S.map(chip).join('')+'</div>';
- $('l7n').textContent=fd(days[0])+' to '+fd(days[n-1])+' ('+n+' days). '+(L7P==='c'?'Custom range. ':'Ends on the selected date. ')+'Follows the filters above. The cards give the trend of each line (straight-line fit); the percentage is the change from the first to the last day of that line. Total workers = Day + Night + New registered + Leave + Rest + Not well \u2212 Left.'}
-$('l7p').onchange=()=>{const was=l7win();L7P=$('l7p').value;if(L7P==='c'&&!(L7F&&L7T)){L7F=was[0];L7T=was[was.length-1]}l7()};
-$('l7s').onchange=()=>{L7S=$('l7s').value;try{localStorage.setItem('mp-l7s',L7S)}catch(e){}l7()};
-$('l7f').onchange=$('l7t').onchange=()=>{L7F=$('l7f').value;L7T=$('l7t').value;l7()};
-{const _r=render;render=function(){_r.apply(this,arguments);syncF();badBar();l7()}}
+
+{const _r=render;render=function(){_r.apply(this,arguments);syncF();badBar()}}
 sel=D.dates[D.dates.length-1];render();runChk(false);ghPull();
 </script></body></html>
